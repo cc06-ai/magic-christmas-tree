@@ -9,7 +9,7 @@
   #c{position:fixed;inset:0;display:block;}
   .panel{background:rgba(3,18,12,.55);border:1px solid rgba(253,230,138,.35);border-radius:12px;color:#e2e8f0;backdrop-filter:blur(4px);}
   #title{position:fixed;top:12px;left:50%;transform:translateX(-50%);text-align:center;z-index:6;pointer-events:none;}
-  #title h1{margin:0;font-size:26px;letter-spacing:4px;color:#fde68a;text-shadow:0 0 22px rgba(250,204,21,.7);}
+  #title h1{margin:0;font-size:26px;letter-spacing:5px;color:#f0dfba;font-family:Georgia,'Times New Roman',serif;text-shadow:0 0 22px rgba(250,204,21,.7);}
   #title p{margin:2px 0 0;font-size:12px;letter-spacing:2px;color:#a7f3d0;}
   #modePanel{position:fixed;left:14px;top:14px;z-index:6;padding:10px 14px;font-size:13px;line-height:1.9;min-width:190px;}
   #modePanel b{color:#fbbf24;}
@@ -32,9 +32,9 @@
   #memCap{font-size:14px;color:#fff;min-width:170px;text-align:center;}
   #memCount{font-size:12px;color:#a7f3d0;}
   #greet{position:fixed;inset:0;z-index:7;display:none;pointer-events:none;}
-  #greetCard{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);max-width:640px;width:86%;text-align:center;padding:30px 34px;pointer-events:auto;}
+  #greetCard{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);max-width:680px;width:88%;text-align:center;padding:30px 34px;pointer-events:auto;background:none;border:none;backdrop-filter:none;box-shadow:none;}
   #greetTitle{font-size:13px;letter-spacing:3px;color:#fbbf24;margin-bottom:12px;}
-  #greetText{font-size:29px;line-height:1.45;color:#fff;font-family:Georgia,"Times New Roman",serif;text-shadow:0 2px 18px rgba(0,0,0,.6);}
+  #greetText{font-size:32px;line-height:1.5;color:#f0dfba;font-family:Georgia,"Times New Roman",serif;text-shadow:0 2px 18px rgba(0,0,0,.6);}
   #greetZh{margin-top:12px;font-size:15px;color:#a7f3d0;}
   #greetExit{margin-top:18px;background:rgba(245,158,11,.35);color:#fff;border:1px solid rgba(253,230,138,.6);border-radius:999px;padding:7px 20px;font-size:13px;cursor:pointer;}
   .chip{position:absolute;padding:10px 16px;font-size:14px;color:#fde68a;pointer-events:auto;cursor:pointer;}
@@ -188,12 +188,12 @@ renderer.toneMappingExposure=1.12;
 
 const scene=new THREE.Scene();
 (function(){ // 夜空渐变背景
-  const cv=document.createElement('canvas'); cv.width=16; cv.height=512;
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=512;
   const x=cv.getContext('2d');
-  const g=x.createLinearGradient(0,0,0,512);
-  g.addColorStop(0,'#07242e'); g.addColorStop(0.42,'#0a3529');
-  g.addColorStop(0.72,'#051f18'); g.addColorStop(1,'#020d09');
-  x.fillStyle=g; x.fillRect(0,0,16,512);
+  const g=x.createRadialGradient(256,225,30,256,256,380);
+  g.addColorStop(0,'#1d5c4d'); g.addColorStop(0.38,'#0e3d2f');
+  g.addColorStop(0.72,'#07271e'); g.addColorStop(1,'#03130d');
+  x.fillStyle=g; x.fillRect(0,0,512,512);
   const tex=new THREE.CanvasTexture(cv);
   tex.colorSpace=THREE.SRGBColorSpace;
   scene.background=tex;
@@ -247,7 +247,7 @@ function galaxyPoint(){
 }
 
 // ---------- 枝叶粒子层（蓬松感） ----------
-const FCOUNT=IS_MOBILE?15000:30000;
+const FCOUNT=IS_MOBILE?32000:64000;
 const fTree=new Float32Array(FCOUNT*3), fGal=new Float32Array(FCOUNT*3),
       fCol=new Float32Array(FCOUNT*3), fCur=new Float32Array(FCOUNT*3);
 const tmpC=new THREE.Color();
@@ -259,9 +259,11 @@ for(let i=0;i<FCOUNT;i++){
   const r=maxR*rf, droop=rf*0.32*(1-y/8);
   fTree[i*3]=Math.cos(a)*r; fTree[i*3+1]=y-3.2-droop; fTree[i*3+2]=Math.sin(a)*r;
   fGal[i*3]=fTree[i*3]*1.07; fGal[i*3+1]=fTree[i*3+1]+0.06; fGal[i*3+2]=fTree[i*3+2]*1.07;
-  if(Math.random()<0.04) tmpC.setHSL(0.4,0.35,0.62+Math.random()*0.12);
-  else tmpC.setHSL(0.4+Math.random()*0.04, 0.6+Math.random()*0.22,
-                   0.06+Math.random()*0.09+rf*0.07+(y>5.8?0.03:0));
+  const sparkle=Math.random();
+  if(sparkle<0.16) tmpC.setHSL(0.42+Math.random()*0.06, 0.65, 0.42+Math.random()*0.24);
+  else if(sparkle<0.20) tmpC.setHSL(0.13, 0.55, 0.72+Math.random()*0.14);
+  else tmpC.setHSL(0.41+Math.random()*0.05, 0.55+Math.random()*0.25,
+                   0.045+Math.random()*0.085+rf*0.06+(y>5.8?0.03:0));
   fCol[i*3]=tmpC.r; fCol[i*3+1]=tmpC.g; fCol[i*3+2]=tmpC.b;
   fCur[i*3]=fTree[i*3]; fCur[i*3+1]=fTree[i*3+1]; fCur[i*3+2]=fTree[i*3+2];
 }
@@ -269,42 +271,16 @@ const fGeo=new THREE.BufferGeometry();
 fGeo.setAttribute('position', new THREE.BufferAttribute(fCur,3));
 fGeo.setAttribute('color', new THREE.BufferAttribute(fCol,3));
 group.add(new THREE.Points(fGeo, new THREE.PointsMaterial({
-  map:softTex, size:0.16, vertexColors:true, transparent:true, opacity:0.95,
+  map:softTex, size:0.125, vertexColors:true, transparent:true, opacity:0.96,
   depthWrite:false, alphaTest:0.02
 })));
 
-// ---------- 树身实体（分层裙边 + 深绿渐变） ----------
+// ---------- 树身暗内芯（外观靠枝叶粒子，内芯只挡透光） ----------
 (function(){
-  const pts=[];
-  const H=7.4, Y0=-3.25;
-  for(let i=0;i<=72;i++){
-    const u=i/72, y=Y0+u*H;
-    let r=3.3*Math.pow(1-u,0.92)+0.02;
-    // 分层裙边: 每层下沿外扩、上沿内收
-    const tierPhase=(u*6.5)%1;
-    r*=1+0.17*Math.pow(1-tierPhase,2.2)*(1-u*0.55);
-    pts.push(new THREE.Vector2(Math.max(0.02,r), y));
-  }
-  const geo=new THREE.LatheGeometry(pts, 72);
-  const pos=geo.attributes.position;
-  const cols=new Float32Array(pos.count*3);
-  const cBot=new THREE.Color(0x07331c), cMid=new THREE.Color(0x0d5230), cTop=new THREE.Color(0x177245);
-  const cc=new THREE.Color();
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
-    const ang=Math.atan2(z,x);
-    const n=1+Math.sin(ang*14+y*3.1)*0.022+Math.cos(ang*23-y*5.3)*0.018;
-    pos.setX(i,x*n); pos.setZ(i,z*n);
-    const u=(y-Y0)/H;
-    if(u<0.5) cc.copy(cBot).lerp(cMid,u*2); else cc.copy(cMid).lerp(cTop,(u-0.5)*2);
-    const shade=0.9+0.1*Math.sin(ang*14+y*3.1);
-    cols[i*3]=cc.r*shade; cols[i*3+1]=cc.g*shade; cols[i*3+2]=cc.b*shade;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(cols,3));
-  geo.computeVertexNormals();
+  const geo=new THREE.ConeGeometry(2.75, 7.1, 48, 1, false);
   const body=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors:true, roughness:0.88, metalness:0.04, envMapIntensity:0.4,
-    emissive:0x031f0e, emissiveIntensity:0.55}));
+    color:0x052417, roughness:1, metalness:0, envMapIntensity:0.15}));
+  body.position.y=0.35;
   group.add(body);
 })();
 
@@ -329,23 +305,25 @@ function registerInstanced(geo, mat, count){
     cane:new THREE.TubeGeometry(caneCurve,16,0.09,8,false)
   };
   const mat={
-    gold:new THREE.MeshStandardMaterial({color:0xffd966, metalness:1.0, roughness:0.14,
-      envMapIntensity:1.6, emissive:0x443300, emissiveIntensity:0.18}),
-    green:new THREE.MeshStandardMaterial({color:0x0a4a2c, metalness:0.2, roughness:0.7,
-      envMapIntensity:0.55, emissive:0x063d22, emissiveIntensity:0.28}),
-    red:new THREE.MeshPhysicalMaterial({color:0x9c1a24, metalness:0.3, roughness:0.2,
-      clearcoat:1.0, envMapIntensity:1.1, emissive:0x330000, emissiveIntensity:0.35}),
+    gold:new THREE.MeshStandardMaterial({color:0xe8c476, metalness:0.85, roughness:0.28,
+      envMapIntensity:1.5, emissive:0x443300, emissiveIntensity:0.16}),
+    green:new THREE.MeshStandardMaterial({color:0x9fd8c0, metalness:0.15, roughness:0.45,
+      envMapIntensity:0.7, emissive:0x1d4d38, emissiveIntensity:0.3}),
+    cream:new THREE.MeshStandardMaterial({color:0xf0dfba, metalness:0.25, roughness:0.38,
+      envMapIntensity:0.9, emissive:0x4d3d1a, emissiveIntensity:0.22}),
+    red:new THREE.MeshPhysicalMaterial({color:0xd84f57, metalness:0.25, roughness:0.24,
+      clearcoat:0.8, envMapIntensity:1.1, emissive:0x3d0a0d, emissiveIntensity:0.35}),
     cane:new THREE.MeshStandardMaterial({map:caneTexture(), roughness:0.4, envMapIntensity:0.8})
   };
   const kinds=[
-    {geo:geo.box,    mat:mat.green, weight:0.26},
-    {geo:geo.sphere, mat:mat.green, weight:0.14},
-    {geo:geo.box,    mat:mat.gold,  weight:0.16},
-    {geo:geo.sphere, mat:mat.gold,  weight:0.30},
-    {geo:geo.sphere, mat:mat.red,   weight:0.10},
-    {geo:geo.cane,   mat:mat.cane,  weight:0.04}
+    {geo:geo.sphere, mat:mat.gold,  weight:0.34},
+    {geo:geo.sphere, mat:mat.cream, weight:0.27},
+    {geo:geo.sphere, mat:mat.red,   weight:0.17},
+    {geo:geo.sphere, mat:mat.green, weight:0.08},
+    {geo:geo.box,    mat:mat.gold,  weight:0.08},
+    {geo:geo.cane,   mat:mat.cane,  weight:0.06}
   ];
-  const TOTAL=IS_MOBILE?1350:2100;
+  const TOTAL=IS_MOBILE?300:430;
   const counts=new Array(kinds.length).fill(0);
   for(let i=0;i<TOTAL;i++){
     let r=Math.random(), k=0;
@@ -357,7 +335,7 @@ function registerInstanced(geo, mat, count){
     const mesh=registerInstanced(kind.geo, kind.mat, counts[k]);
     for(let i=0;i<counts[k];i++){
       const holder=new THREE.Object3D();
-      const s=0.17+Math.random()*0.21;
+      const s=0.30+Math.random()*0.32;
       holder.scale.setScalar(s);
       holder.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
       const y=Math.pow(Math.random(),0.85)*7.0;
@@ -404,7 +382,7 @@ function updateParticles(dt, eE, t){
       p.holder.rotation.y+=0.35*dt;
       p.holder.rotation.x*=0.98; p.holder.rotation.z*=0.98;
     }
-    let s=p.baseScale*(1-0.48*eE)*dimFactor;
+    let s=p.baseScale*(1-0.3*eE)*dimFactor;
     if(p.isDust) s=0.0001;
     p.holder.scale.setScalar(Math.max(0.0001,s));
     p.holder.updateMatrix();
@@ -452,9 +430,9 @@ let star, starGlow;
   const g=new THREE.ExtrudeGeometry(shape,{depth:0.16,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:2});
   g.center();
   star=new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-    color:0xffdd88, metalness:1.0, roughness:0.05,
+    color:0xf0dfba, metalness:0.85, roughness:0.12,
     emissive:0xffaa00, emissiveIntensity:0.85, envMapIntensity:1.6}));
-  star.position.set(0,4.4,0);
+  star.position.set(0,4.58,0);
   group.add(star);
   starGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffd34d,transparent:true,
     opacity:0.14,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -481,14 +459,14 @@ function makeRibbon(color, phase, width){
   mesh.frustumCulled=false;
   group.add(mesh); return mesh;
 }
-const ribbons=[makeRibbon(0xd4af37,0,0.3), makeRibbon(0xb01e28,Math.PI,0.24)];
+const ribbons=[makeRibbon(0xd9a84e,0,0.34), makeRibbon(0xf0dfba,0.55,0.24), makeRibbon(0xa83232,1.1,0.26)];
 const _p=new THREE.Vector3(), _pn=new THREE.Vector3(), _tan=new THREE.Vector3(),
       _rad=new THREE.Vector3(), _side=new THREE.Vector3();
 function ribbonPoint(u, ph, t, E, out){
   const hy=u*6.85, hr=treeRadius(hy)+0.16, ha=ph+u*Math.PI*5.2+t*0.12;
   const tx=Math.cos(ha)*hr, ty=hy-3.18-0.28*(1-hy/8), tz=Math.sin(ha)*hr;
   const ga=ph+u*Math.PI*2+t*0.06;
-  const ringR=ph===0?6.4:7.4;
+  const ringR=5.9+ph*1.15;
   const gx=Math.cos(ga)*ringR, gy=0.4+Math.sin(ga+ph)*1.7, gz=Math.sin(ga)*ringR;
   out.set(tx+(gx-tx)*E, ty+(gy-ty)*E, tz+(gz-tz)*E);
 }
@@ -522,7 +500,7 @@ const groundRings=[];
 // ---------- 礼物盒 ----------
 const gifts=[];
 (function(){
-  const defs=[[-2.9,0xd6c7a8,0xb01e28],[-1.75,0xf3e5cf,0xc0272d],[0.1,0xc0272d,0xf5c542],[1.85,0x2e8b74,0xfff3c4],[3.0,0xe8dcc3,0x2e8b74]];
+  const defs=[[-2.9,0xf3e5cf,0xe88ca0],[-1.75,0xe8dcc3,0xe88ca0],[0.1,0xc0272d,0xffffff],[1.85,0x3fae9c,0xffffff],[3.0,0xf3e5cf,0xd9a84e]];
   defs.forEach((d,idx)=>{
     const g2=new THREE.Group();
     const boxMat=new THREE.MeshStandardMaterial({color:d[1], roughness:0.5, metalness:0.2, envMapIntensity:0.9});
@@ -585,7 +563,7 @@ const specialOrn=[];
     group.add(obj);
     specialOrn.push({obj, tree, gal:galaxyPoint(), s, spin:Math.random()*Math.PI*2});
   }
-  for(let i=0;i<10;i++){
+  for(let i=0;i<8;i++){
     const bell=new THREE.Group();
     const m=i%3?goldMat:silverMat;
     const dome=new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12,0,Math.PI*2,0,Math.PI*0.62), m);
@@ -597,7 +575,7 @@ const specialOrn=[];
     place(bell, 1.1+Math.random()*0.5);
   }
   const bowCols=[0xe88ca0,0xc0272d,0xf3e5cf,0xe8b4b8];
-  for(let j=0;j<22;j++){
+  for(let j=0;j<11;j++){
     const bow=new THREE.Group();
     const bm=new THREE.MeshStandardMaterial({color:bowCols[j%4],roughness:0.55,emissive:bowCols[j%4],emissiveIntensity:0.18,envMapIntensity:0.9});
     [-1,1].forEach(side=>{
@@ -613,7 +591,7 @@ const specialOrn=[];
     place(bow, 1.05+Math.random()*0.45);
   }
   const caneMat=new THREE.MeshStandardMaterial({map:caneTexture(),roughness:0.35,envMapIntensity:0.9});
-  for(let k2=0;k2<18;k2++){
+  for(let k2=0;k2<9;k2++){
     const cane=new THREE.Group();
     const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.52,10), caneMat);
     stick.position.y=-0.26;
@@ -623,7 +601,7 @@ const specialOrn=[];
     cane.rotation.z=(Math.random()-0.5)*0.5;
     place(cane, 1.05+Math.random()*0.4);
   }
-  for(let m=0;m<26;m++){
+  for(let m=0;m<14;m++){
     const flake=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.44),
       new THREE.MeshBasicMaterial({map:flakeTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,opacity:0.96}));
     place(flake, 0.9+Math.random()*0.7);
@@ -637,7 +615,7 @@ const specialOrn=[];
   starShape.closePath();
   const miniStarGeo=new THREE.ExtrudeGeometry(starShape,{depth:0.05,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:1});
   miniStarGeo.center();
-  for(let n2=0;n2<20;n2++){
+  for(let n2=0;n2<12;n2++){
     place(new THREE.Mesh(miniStarGeo, n2%2?goldMat:silverMat), 1.0+Math.random()*0.6);
   }
 })();
@@ -754,7 +732,7 @@ function addCard(texture, caption){
   // 金框拍立得：外框 + 照片面
   const grp=new THREE.Group();
   const frame=new THREE.Mesh(new THREE.BoxGeometry(1.24,0.95,0.035),
-    new THREE.MeshStandardMaterial({color:0xd4af37, metalness:0.85, roughness:0.3, envMapIntensity:1.6}));
+    new THREE.MeshStandardMaterial({color:0xf7f2e7, metalness:0.05, roughness:0.55, envMapIntensity:0.6}));
   const face=new THREE.Mesh(new THREE.PlaneGeometry(1.16,0.87),
     new THREE.MeshBasicMaterial({map:texture, color:0xc8c8c8, transparent:true, opacity:1, side:THREE.DoubleSide, depthTest:false}));
   face.position.z=0.021; face.renderOrder=20; frame.renderOrder=19;
@@ -1025,7 +1003,7 @@ function animate(){
     g2.rotation.y=t*(0.25+eE*0.9)+u.ang;
   });
   wordSprites.forEach((sp,i)=>{ sp.material.opacity=eE*0.95; sp.position.y=1.6+Math.sin(i*2.3)*1.5+Math.sin(t*0.9+i*1.7)*0.22; });
-  star.position.y=4.4;
+  star.position.y=4.58;
   const ss=1+Math.sin(t*3)*0.07; star.scale.set(ss,ss,ss);
   star.material.emissiveIntensity=1.0+0.2*Math.sin(t*1.6);
   starGlow.position.copy(star.position);
@@ -1077,7 +1055,7 @@ function animate(){
   autoRot+=dt*(turbo?2.0:0.1);
   group.rotation.y=rotY+autoRot;
   group.rotation.x=rotX;
-  camera.position.set(0, 2.2, dist);
+  camera.position.set(0, 2.2, dist*(1+0.52*eE));
   camera.lookAt(0, 0.6, 0);
   star.lookAt(camera.position);
   composer.render();

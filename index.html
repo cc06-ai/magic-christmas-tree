@@ -86,6 +86,8 @@
   <button id="bSave">💾 保存图片</button>
   <button id="bFire">🎆 放烟花（彩蛋）</button>
   <button id="bMusic">🎵 背景音乐 · Last Christmas</button>
+  <button id="bMp3">🎧 用我的 MP3</button>
+  <input id="mp3File" type="file" accept="audio/*" style="display:none">
 </div>
 <input id="fileIn" type="file" accept="image/*" multiple style="display:none">
 
@@ -1161,6 +1163,24 @@ document.getElementById('bMusic').onclick=function(){
   this.textContent=musicOn?'🔇 关闭音乐':'🎵 背景音乐 · Last Christmas';
   if(musicOn){ musicCtx.resume(); scheduleMusicLoop(); }
   else { clearTimeout(musicTimer); musicCtx.suspend(); }
+};
+
+// 本地 MP3 播放（文件只在浏览器本地，不上传）
+let mp3Audio=null;
+document.getElementById('bMp3').onclick=()=>document.getElementById('mp3File').click();
+document.getElementById('mp3File').onchange=function(){
+  const f=this.files[0]; if(!f) return;
+  if(mp3Audio){ mp3Audio.pause(); URL.revokeObjectURL(mp3Audio.src); }
+  if(musicOn) document.getElementById('bMusic').click();
+  mp3Audio=new Audio(URL.createObjectURL(f));
+  mp3Audio.loop=true; mp3Audio.volume=0.85;
+  mp3Audio.play();
+  const btn=document.getElementById('bMp3');
+  btn.classList.add('on'); btn.textContent='⏸ '+f.name.slice(0,18);
+  btn.onclick=()=>{
+    if(mp3Audio.paused){ mp3Audio.play(); btn.textContent='⏸ '+f.name.slice(0,18); }
+    else { mp3Audio.pause(); btn.textContent='▶ '+f.name.slice(0,18); }
+  };
 };
 </script>
 </body>

@@ -180,8 +180,9 @@ const softTex=softCircleTexture(), flakeTex=snowflakeTexture();
 // ---------- 场景 / 渲染 / Bloom ----------
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+const HIGH_END=(navigator.hardwareConcurrency||4)>=8;
 const IS_MOBILE=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||window.innerWidth<760;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE?1.5:2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE?1.5:(HIGH_END?2.5:2)));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping=THREE.ReinhardToneMapping;
 renderer.toneMappingExposure=1.12;
@@ -247,7 +248,7 @@ function galaxyPoint(){
 }
 
 // ---------- 枝叶粒子层（蓬松感） ----------
-const FCOUNT=IS_MOBILE?32000:64000;
+const FCOUNT=IS_MOBILE?32000:(HIGH_END?95000:64000);
 const fTree=new Float32Array(FCOUNT*3), fGal=new Float32Array(FCOUNT*3),
       fCol=new Float32Array(FCOUNT*3), fCur=new Float32Array(FCOUNT*3);
 const tmpC=new THREE.Color();
@@ -324,10 +325,21 @@ function registerInstanced(geo, mat, count){
     new THREE.Vector3(0,-0.5,0), new THREE.Vector3(0,0.3,0),
     new THREE.Vector3(0.1,0.5,0), new THREE.Vector3(0.3,0.4,0)
   ]);
+  const starShape=new THREE.Shape();
+  for(let i=0;i<10;i++){
+    const ang=i*Math.PI/5-Math.PI/2, rr=i%2?0.24:0.52;
+    const px=Math.cos(ang)*rr, py=Math.sin(ang)*rr;
+    if(i===0) starShape.moveTo(px,py); else starShape.lineTo(px,py);
+  }
+  starShape.closePath();
   const geo={
-    sphere:new THREE.SphereGeometry(0.5,24,18),
+    sphere:new THREE.SphereGeometry(0.5,36,26),
     box:new THREE.BoxGeometry(0.55,0.55,0.55),
-    cane:new THREE.TubeGeometry(caneCurve,16,0.09,8,false)
+    cane:new THREE.TubeGeometry(caneCurve,24,0.09,12,false),
+    star:new THREE.ExtrudeGeometry(starShape,{depth:0.16,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.05,bevelSegments:3}),
+    gem:new THREE.OctahedronGeometry(0.42,0),
+    ring:new THREE.TorusGeometry(0.34,0.11,14,36),
+    cone:new THREE.ConeGeometry(0.34,0.78,24)
   };
   const mat={
     gold:new THREE.MeshStandardMaterial({color:0xe8c476, metalness:0.85, roughness:0.28,
@@ -341,14 +353,20 @@ function registerInstanced(geo, mat, count){
     cane:new THREE.MeshStandardMaterial({map:caneTexture(), roughness:0.4, envMapIntensity:0.8})
   };
   const kinds=[
-    {geo:geo.sphere, mat:mat.gold,  weight:0.34},
-    {geo:geo.sphere, mat:mat.cream, weight:0.27},
-    {geo:geo.sphere, mat:mat.red,   weight:0.17},
-    {geo:geo.sphere, mat:mat.green, weight:0.08},
-    {geo:geo.box,    mat:mat.gold,  weight:0.08},
-    {geo:geo.cane,   mat:mat.cane,  weight:0.06}
+    {geo:geo.sphere, mat:mat.gold,  weight:0.15},
+    {geo:geo.sphere, mat:mat.cream, weight:0.12},
+    {geo:geo.sphere, mat:mat.red,   weight:0.08},
+    {geo:geo.star,   mat:mat.gold,  weight:0.14},
+    {geo:geo.star,   mat:mat.cream, weight:0.08},
+    {geo:geo.gem,    mat:mat.red,   weight:0.09},
+    {geo:geo.gem,    mat:mat.green, weight:0.07},
+    {geo:geo.ring,   mat:mat.green, weight:0.07},
+    {geo:geo.cone,   mat:mat.green, weight:0.06},
+    {geo:geo.box,    mat:mat.gold,  weight:0.06},
+    {geo:geo.box,    mat:mat.cream, weight:0.04},
+    {geo:geo.cane,   mat:mat.cane,  weight:0.04}
   ];
-  const TOTAL=IS_MOBILE?560:880;
+  const TOTAL=IS_MOBILE?460:700;
   const counts=new Array(kinds.length).fill(0);
   for(let i=0;i<TOTAL;i++){
     let r=Math.random(), k=0;
@@ -600,7 +618,7 @@ const specialOrn=[];
     place(bell, 1.1+Math.random()*0.5);
   }
   const bowCols=[0xe88ca0,0xc0272d,0xf3e5cf,0xe8b4b8];
-  for(let j=0;j<22;j++){
+  for(let j=0;j<30;j++){
     const bow=new THREE.Group();
     const bm=new THREE.MeshStandardMaterial({color:bowCols[j%4],roughness:0.55,emissive:bowCols[j%4],emissiveIntensity:0.18,envMapIntensity:0.9});
     [-1,1].forEach(side=>{

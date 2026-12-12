@@ -239,7 +239,7 @@ function treeRadius(y){
 }
 function galaxyPoint(){
   // 装饰向四周球壳散开，树身结构保持不变
-  const gr=5.2+Math.pow(Math.random(),0.8)*5.6;
+  const gr=6.8+Math.pow(Math.random(),0.85)*5.8;
   const th=Math.random()*Math.PI*2;
   const y=-2.6+Math.pow(Math.random(),0.9)*7.6;
   const rr=Math.sqrt(Math.max(1.2, gr*gr-Math.pow(y-0.6,2)*0.55));
@@ -269,28 +269,42 @@ const fGeo=new THREE.BufferGeometry();
 fGeo.setAttribute('position', new THREE.BufferAttribute(fCur,3));
 fGeo.setAttribute('color', new THREE.BufferAttribute(fCol,3));
 group.add(new THREE.Points(fGeo, new THREE.PointsMaterial({
-  map:softTex, size:0.185, vertexColors:true, transparent:true, opacity:0.97,
+  map:softTex, size:0.16, vertexColors:true, transparent:true, opacity:0.95,
   depthWrite:false, alphaTest:0.02
 })));
 
-// ---------- 树身实体（给树结构，不再只是粒子） ----------
+// ---------- 树身实体（分层裙边 + 深绿渐变） ----------
 (function(){
-  const geo=new THREE.ConeGeometry(3.05, 7.3, 56, 26, false);
+  const pts=[];
+  const H=7.4, Y0=-3.25;
+  for(let i=0;i<=72;i++){
+    const u=i/72, y=Y0+u*H;
+    let r=3.3*Math.pow(1-u,0.92)+0.02;
+    // 分层裙边: 每层下沿外扩、上沿内收
+    const tierPhase=(u*6.5)%1;
+    r*=1+0.17*Math.pow(1-tierPhase,2.2)*(1-u*0.55);
+    pts.push(new THREE.Vector2(Math.max(0.02,r), y));
+  }
+  const geo=new THREE.LatheGeometry(pts, 72);
   const pos=geo.attributes.position;
+  const cols=new Float32Array(pos.count*3);
+  const cBot=new THREE.Color(0x07331c), cMid=new THREE.Color(0x0d5230), cTop=new THREE.Color(0x177245);
+  const cc=new THREE.Color();
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
-    const r=Math.sqrt(x*x+z*z);
-    if(r>0.01){
-      const tier=1+0.14*Math.sin((y+3.65)*3.4+0.7);
-      const noise=1+(Math.sin(x*7.3+y*5.1)+Math.cos(z*6.7-y*4.3))*0.035;
-      pos.setX(i, x*tier*noise); pos.setZ(i, z*tier*noise);
-    }
+    const ang=Math.atan2(z,x);
+    const n=1+Math.sin(ang*14+y*3.1)*0.022+Math.cos(ang*23-y*5.3)*0.018;
+    pos.setX(i,x*n); pos.setZ(i,z*n);
+    const u=(y-Y0)/H;
+    if(u<0.5) cc.copy(cBot).lerp(cMid,u*2); else cc.copy(cMid).lerp(cTop,(u-0.5)*2);
+    const shade=0.9+0.1*Math.sin(ang*14+y*3.1);
+    cols[i*3]=cc.r*shade; cols[i*3+1]=cc.g*shade; cols[i*3+2]=cc.b*shade;
   }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols,3));
   geo.computeVertexNormals();
   const body=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color:0x0c4529, roughness:0.92, metalness:0.05, flatShading:true, envMapIntensity:0.35,
-    emissive:0x04240f, emissiveIntensity:0.5}));
-  body.position.y=0.42;
+    vertexColors:true, roughness:0.88, metalness:0.04, envMapIntensity:0.4,
+    emissive:0x031f0e, emissiveIntensity:0.55}));
   group.add(body);
 })();
 
@@ -351,7 +365,7 @@ function registerInstanced(geo, mat, count){
       const aa=y*7.5+Math.random()*Math.PI*2;
       const posTree=new THREE.Vector3(Math.cos(aa)*rr, y-3.2-0.3*(1-y/8), Math.sin(aa)*rr);
       holder.position.copy(posTree);
-      const scatter=Math.random()<0.32;
+      const scatter=true;
       particles.push({holder, mesh, index:i, posTree, posGal:scatter?galaxyPoint():posTree.clone(), scatter,
         baseScale:s, spin:new THREE.Vector3((Math.random()-0.5)*1.6,(Math.random()-0.5)*1.6,(Math.random()-0.5)*1.6),
         isDust:false});
@@ -390,8 +404,8 @@ function updateParticles(dt, eE, t){
       p.holder.rotation.y+=0.35*dt;
       p.holder.rotation.x*=0.98; p.holder.rotation.z*=0.98;
     }
-    let s=p.baseScale*(p.scatter?(1-0.25*eE):1)*dimFactor;
-    if(p.isDust) s=p.baseScale*eE*0.55*(0.8+0.4*Math.sin(t*4+p.index));
+    let s=p.baseScale*(1-0.48*eE)*dimFactor;
+    if(p.isDust) s=0.0001;
     p.holder.scale.setScalar(Math.max(0.0001,s));
     p.holder.updateMatrix();
     p.mesh.setMatrixAt(p.index, p.holder.matrix);
@@ -631,7 +645,7 @@ function updateSpecialOrn(eE, t){
   for(const d of specialOrn){
     d.obj.position.copy(d.tree).lerp(d.gal, eE);
     d.obj.position.y+=Math.sin(t*1.2+d.spin)*0.025*(0.3+eE);
-    const s=d.s*(1-0.2*eE);
+    const s=d.s*(1-0.42*eE);
     d.obj.scale.set(s,s,s);
     d.obj.rotation.y=Math.atan2(d.obj.position.x, d.obj.position.z)+Math.sin(t*0.8+d.spin)*0.25;
   }
@@ -997,7 +1011,7 @@ function animate(){
   morphPoints(fGeo, fTree, fGal, eE, FCOUNT);
   lightLayers.forEach(L=>{
     morphPoints(L.geo, L.tree, L.gal, eE, 650);
-    L.mat.opacity=0.42+0.33*Math.sin(t*2.6+L.phase);
+    L.mat.opacity=(0.42+0.33*Math.sin(t*2.6+L.phase))*(1-0.92*eE);
   });
   dimFactor+=(((uiMode==='memory')?0.45:1)-dimFactor)*(1-Math.pow(0.001,dt));
   updateParticles(dt, eE, t);

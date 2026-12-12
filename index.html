@@ -261,10 +261,10 @@ for(let i=0;i<FCOUNT;i++){
   fTree[i*3]=Math.cos(a)*r; fTree[i*3+1]=y-3.2-droop; fTree[i*3+2]=Math.sin(a)*r;
   fGal[i*3]=fTree[i*3]*1.07; fGal[i*3+1]=fTree[i*3+1]+0.06; fGal[i*3+2]=fTree[i*3+2]*1.07;
   const sparkle=Math.random();
-  if(sparkle<0.20) tmpC.setHSL(0.42+Math.random()*0.06, 0.65, 0.42+Math.random()*0.24);
-  else if(sparkle<0.245) tmpC.setHSL(0.13, 0.55, 0.72+Math.random()*0.14);
-  else tmpC.setHSL(0.41+Math.random()*0.05, 0.55+Math.random()*0.25,
-                   0.045+Math.random()*0.085+rf*0.06+(y>5.8?0.03:0));
+  if(sparkle<0.11) tmpC.setHSL(0.42+Math.random()*0.06, 0.7, 0.48+Math.random()*0.26);
+  else if(sparkle<0.145) tmpC.setHSL(0.13, 0.6, 0.74+Math.random()*0.14);
+  else tmpC.setHSL(0.415+Math.random()*0.045, 0.62+Math.random()*0.22,
+                   0.028+Math.random()*0.055+rf*0.05+(y>5.8?0.025:0));
   fCol[i*3]=tmpC.r; fCol[i*3+1]=tmpC.g; fCol[i*3+2]=tmpC.b;
   fCur[i*3]=fTree[i*3]; fCur[i*3+1]=fTree[i*3+1]; fCur[i*3+2]=fTree[i*3+2];
 }
@@ -272,7 +272,7 @@ const fGeo=new THREE.BufferGeometry();
 fGeo.setAttribute('position', new THREE.BufferAttribute(fCur,3));
 fGeo.setAttribute('color', new THREE.BufferAttribute(fCol,3));
 group.add(new THREE.Points(fGeo, new THREE.PointsMaterial({
-  map:softTex, size:0.135, vertexColors:true, transparent:true, opacity:0.96,
+  map:softTex, size:0.115, vertexColors:true, transparent:true, opacity:0.96,
   depthWrite:false, alphaTest:0.02
 })));
 
@@ -495,14 +495,15 @@ function makeRibbon(color, phase, width){
   const idx=[];
   for(let i=0;i<N-1;i++){ const a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
   g.setIndex(idx);
-  const mesh=new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-    color, metalness:0.65, roughness:0.3, side:THREE.DoubleSide,
-    emissive:color, emissiveIntensity:0.22, envMapIntensity:1.6, transparent:true, opacity:0.97}));
+  const mesh=new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({
+    color, roughness:0.32, metalness:0.2, sheen:1.0, sheenRoughness:0.4,
+    sheenColor:new THREE.Color(0xfff2d8), side:THREE.DoubleSide,
+    emissive:color, emissiveIntensity:0.14, envMapIntensity:1.3}));
   mesh.userData={N, phase, width};
   mesh.frustumCulled=false;
   group.add(mesh); return mesh;
 }
-const ribbons=[makeRibbon(0xd9a84e,0,0.34), makeRibbon(0xf0dfba,0.55,0.24), makeRibbon(0xa83232,1.1,0.26)];
+const ribbons=[makeRibbon(0xd9a84e,0,0.44), makeRibbon(0xf0dfba,0.55,0.32), makeRibbon(0xa83232,1.1,0.34)];
 const _p=new THREE.Vector3(), _pn=new THREE.Vector3(), _tan=new THREE.Vector3(),
       _rad=new THREE.Vector3(), _side=new THREE.Vector3();
 function ribbonPoint(u, ph, t, E, out){
@@ -510,11 +511,11 @@ function ribbonPoint(u, ph, t, E, out){
   const tx=Math.cos(ha)*hr, ty=hy-3.18-0.28*(1-hy/8), tz=Math.sin(ha)*hr;
   const ga=ph+u*Math.PI*2+t*0.06;
   const ringR=5.9+ph*1.15;
-  const gx=Math.cos(ga)*ringR, gy=0.4+Math.sin(ga+ph)*1.7, gz=Math.sin(ga)*ringR;
+  const gx=Math.cos(ga)*ringR, gy=0.4+Math.sin(ga+ph)*(1.3+ph*0.9), gz=Math.sin(ga)*ringR;
   out.set(tx+(gx-tx)*E, ty+(gy-ty)*E, tz+(gz-tz)*E);
 }
 function updateRibbon(mesh, E, t){
-  const {N, phase:ph, width}=mesh.userData, w=width/2*(1-0.45*E);
+  const {N, phase:ph, width}=mesh.userData, w=width/2*(1-0.22*E);
   const arr=mesh.geometry.attributes.position.array;
   for(let i=0;i<N;i++){
     const u=i/(N-1);

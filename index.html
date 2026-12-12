@@ -813,12 +813,32 @@ $('fileIn').addEventListener('change', function(){
       x.fillStyle='#334155'; x.font='22px Georgia,serif'; x.textAlign='center'; x.fillText(cap,256,372);
       const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
       addCard(t, cap);
+      try{
+        const saved=JSON.parse(localStorage.getItem('myTreePhotos')||'[]');
+        saved.push({img:cv.toDataURL('image/jpeg',0.82), cap});
+        while(saved.length>10) saved.shift();
+        localStorage.setItem('myTreePhotos', JSON.stringify(saved));
+      }catch(e){}
       URL.revokeObjectURL(url);
     };
     img.src=url;
   });
   this.value='';
 });
+
+
+// 恢复本机保存的照片（每人只存自己浏览器里，互不影响）
+try{
+  const savedPhotos=JSON.parse(localStorage.getItem('myTreePhotos')||'[]');
+  savedPhotos.forEach(item=>{
+    const img=new Image();
+    img.onload=()=>{
+      const t=new THREE.Texture(img); t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true;
+      addCard(t, item.cap||'My memory');
+    };
+    img.src=item.img;
+  });
+}catch(e){}
 
 // ---------- 状态机 ----------
 let E=0, targetE=0, uiMode='normal', memZoom=3.0, wishIndex=0;

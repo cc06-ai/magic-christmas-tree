@@ -238,8 +238,12 @@ function treeRadius(y){
   return Math.max(0.06, base*tier);
 }
 function galaxyPoint(){
-  const gr=1.1+Math.pow(Math.random(),0.68)*8.4, ga=Math.random()*Math.PI*2+gr*0.55;
-  return new THREE.Vector3(Math.cos(ga)*gr, (Math.random()-0.5)*0.95*(1-gr/13)+0.5, Math.sin(ga)*gr);
+  // 装饰向四周球壳散开，树身结构保持不变
+  const gr=5.2+Math.pow(Math.random(),0.8)*5.6;
+  const th=Math.random()*Math.PI*2;
+  const y=-2.6+Math.pow(Math.random(),0.9)*7.6;
+  const rr=Math.sqrt(Math.max(1.2, gr*gr-Math.pow(y-0.6,2)*0.55));
+  return new THREE.Vector3(Math.cos(th)*rr, y, Math.sin(th)*rr);
 }
 
 // ---------- 枝叶粒子层（蓬松感） ----------
@@ -254,8 +258,7 @@ for(let i=0;i<FCOUNT;i++){
   const rf=shell ? (0.80+Math.random()*0.18) : Math.sqrt(Math.random())*0.80;
   const r=maxR*rf, droop=rf*0.32*(1-y/8);
   fTree[i*3]=Math.cos(a)*r; fTree[i*3+1]=y-3.2-droop; fTree[i*3+2]=Math.sin(a)*r;
-  const gp=galaxyPoint();
-  fGal[i*3]=gp.x; fGal[i*3+1]=gp.y; fGal[i*3+2]=gp.z;
+  fGal[i*3]=fTree[i*3]*1.07; fGal[i*3+1]=fTree[i*3+1]+0.06; fGal[i*3+2]=fTree[i*3+2]*1.07;
   if(Math.random()<0.04) tmpC.setHSL(0.4,0.35,0.62+Math.random()*0.12);
   else tmpC.setHSL(0.395+Math.random()*0.05, 0.55+Math.random()*0.25,
                    0.09+Math.random()*0.11+rf*0.09+(y>5.8?0.04:0));
@@ -385,8 +388,7 @@ const lightLayers=[];
       const y=Math.pow(Math.random(),0.85)*6.9+0.15;
       const rr=treeRadius(y)*(0.96+Math.random()*0.06), aa=Math.random()*Math.PI*2;
       tp[i*3]=Math.cos(aa)*rr; tp[i*3+1]=y-3.2-0.3*(1-y/8); tp[i*3+2]=Math.sin(aa)*rr;
-      const gpt=galaxyPoint();
-      gp[i*3]=gpt.x; gp[i*3+1]=gpt.y; gp[i*3+2]=gpt.z;
+      gp[i*3]=tp[i*3]*1.05; gp[i*3+1]=tp[i*3+1]; gp[i*3+2]=tp[i*3+2]*1.05;
       tmpC.setHex(palette[Math.floor(Math.random()*palette.length)]);
       cc[i*3]=tmpC.r; cc[i*3+1]=tmpC.g; cc[i*3+2]=tmpC.b;
       cp[i*3]=tp[i*3]; cp[i*3+1]=tp[i*3+1]; cp[i*3+2]=tp[i*3+2];
@@ -449,8 +451,9 @@ const _p=new THREE.Vector3(), _pn=new THREE.Vector3(), _tan=new THREE.Vector3(),
 function ribbonPoint(u, ph, t, E, out){
   const hy=u*6.85, hr=treeRadius(hy)+0.16, ha=ph+u*Math.PI*5.2+t*0.12;
   const tx=Math.cos(ha)*hr, ty=hy-3.18-0.28*(1-hy/8), tz=Math.sin(ha)*hr;
-  const grr=2.6+u*6.4, ga=ph+u*Math.PI*6+t*0.1;
-  const gx=Math.cos(ga)*grr, gy=0.5+Math.sin(u*Math.PI*6)*0.14, gz=Math.sin(ga)*grr;
+  const ga=ph+u*Math.PI*2+t*0.06;
+  const ringR=ph===0?5.4:6.3;
+  const gx=Math.cos(ga)*ringR, gy=0.4+Math.sin(ga+ph)*1.7, gz=Math.sin(ga)*ringR;
   out.set(tx+(gx-tx)*E, ty+(gy-ty)*E, tz+(gz-tz)*E);
 }
 function updateRibbon(mesh, E, t){
@@ -498,7 +501,7 @@ const gifts=[];
     const bow2=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.045,8,18), ribMat);
     bow2.position.set(0.12,0.5,0); bow2.rotation.set(0.4,-0.5,-0.7);
     g2.add(box,lid,r1,r2,bow1,bow2);
-    g2.userData={home:new THREE.Vector3(d[0],-3.62,1.35-Math.abs(d[0])*0.12), orbit:2.8+idx*1.5, ang:idx*1.7};
+    g2.userData={home:new THREE.Vector3(d[0],-3.62,1.35-Math.abs(d[0])*0.12), orbit:4.6+idx*1.1, ang:idx*1.7};
     group.add(g2); gifts.push(g2);
   });
 })();
@@ -513,7 +516,7 @@ const wordSprites=[];
   x.fillText(w,256,64);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv), transparent:true, opacity:0, depthWrite:false}));
   const ang=i/5*Math.PI*2+0.6, rr=3.6+i*0.85;
-  sp.position.set(Math.cos(ang)*rr, 0.7+Math.sin(i*2.3)*0.8, Math.sin(ang)*rr);
+  sp.position.set(Math.cos(ang)*(rr+1.6), 1.6+Math.sin(i*2.3)*1.5, Math.sin(ang)*(rr+1.6));
   sp.scale.set(2.6,0.65,1);
   group.add(sp); wordSprites.push(sp);
 });
@@ -633,10 +636,10 @@ const MAXCARDS=10;
 const cardSlots=[];
 for(let i=0;i<MAXCARDS;i++){
   const hy=0.6+(i%5)*1.25, hr=treeRadius(hy)+0.45, ha=i*2.4+0.5;
-  const grr=2.6+i*0.62, ga=i*2.4+grr*0.55;
+  const grr=4.9+(i%4)*1.15, ga=i*2.4+0.8;
   cardSlots.push({
     tree:new THREE.Vector3(Math.cos(ha)*hr, hy-3.1, Math.sin(ha)*hr),
-    gal:new THREE.Vector3(Math.cos(ga)*grr, 0.55+Math.sin(i*1.7)*0.7, Math.sin(ga)*grr)
+    gal:new THREE.Vector3(Math.cos(ga)*grr, -1.4+(i%5)*1.35, Math.sin(ga)*grr)
   });
 }
 function sceneBase(x, top, bot){
@@ -979,16 +982,16 @@ function animate(){
   groundRings.forEach(l=>{ l.material.opacity=(1-eE)*0.5; });
   gifts.forEach(g2=>{
     const u=g2.userData, ang=u.ang+t*0.35;
-    tmpV.set(Math.cos(ang)*u.orbit, 0.6+Math.sin(t*0.8+u.ang)*0.35, Math.sin(ang)*u.orbit);
+    tmpV.set(Math.cos(ang)*u.orbit, 0.2+Math.sin(u.ang*2.3)*1.9+Math.sin(t*0.8+u.ang)*0.3, Math.sin(ang)*u.orbit);
     g2.position.copy(u.home).lerp(tmpV, eE);
     g2.rotation.y=t*(0.25+eE*0.9)+u.ang;
   });
-  wordSprites.forEach((sp,i)=>{ sp.material.opacity=eE*0.95; sp.position.y=0.7+Math.sin(t*0.9+i*1.7)*0.22; });
-  star.position.y=4.4-1.9*eE;
-  const ss=(1+Math.sin(t*3)*0.07)*(1-0.35*eE); star.scale.set(ss,ss,ss);
+  wordSprites.forEach((sp,i)=>{ sp.material.opacity=eE*0.95; sp.position.y=1.6+Math.sin(i*2.3)*1.5+Math.sin(t*0.9+i*1.7)*0.22; });
+  star.position.y=4.4;
+  const ss=1+Math.sin(t*3)*0.07; star.scale.set(ss,ss,ss);
   star.material.emissiveIntensity=1.0+0.2*Math.sin(t*1.6);
   starGlow.position.copy(star.position);
-  const gs=1.7*(1+Math.sin(t*3)*0.08)*(1-0.3*eE); starGlow.scale.set(gs,gs,1);
+  const gs=1.7*(1+Math.sin(t*3)*0.08); starGlow.scale.set(gs,gs,1);
   // 雪花
   stirTarget=(lastRaw==='back'||now<stirPulseUntil)?1:0;
   stir+=(stirTarget-stir)*(1-Math.pow(0.01, dt));

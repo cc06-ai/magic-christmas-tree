@@ -44,14 +44,16 @@
   #loader .spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(253,230,138,.25);border-top-color:#fde68a;animation:sp 0.9s linear infinite;}
   @keyframes sp{to{transform:rotate(360deg)}}
   @media (max-width:760px){ #guide{display:none;} #title h1{font-size:18px;} #greetText{font-size:21px;} #modePanel{font-size:11px;min-width:0;padding:7px 10px;line-height:1.7;} #expSlider{width:96px;} #rightPanel button{font-size:11px;padding:6px 9px;} #rightPanel .panel{font-size:11px;padding:6px 9px;} #camWrap{width:118px;bottom:14px;} #cam{width:118px;} #camLabel{font-size:10px;padding:4px 7px;} #tip{display:none;} }
-  @media (orientation:landscape) and (max-height:520px){
+  @media (orientation:landscape) and (max-height:640px){
     #guide{display:none;} #tip{display:none;}
-    #title{top:4px;} #title h1{font-size:16px;letter-spacing:3px;} #title p{font-size:10px;}
-    #modePanel{font-size:11px;min-width:0;padding:6px 9px;line-height:1.6;left:8px;top:8px;} #expSlider{width:90px;}
-    #rightPanel{right:8px;top:8px;gap:5px;} #rightPanel button{font-size:11px;padding:5px 8px;}
-    #rightPanel .panel{font-size:11px;padding:5px 8px;}
-    #camWrap{width:104px;left:8px;bottom:8px;} #cam{width:104px;} #camLabel{font-size:10px;padding:3px 6px;}
-    #memBar{bottom:10px;padding:6px 10px;} #greetText{font-size:20px;} #greetCard{padding:16px 20px;}
+    #title{top:2px;} #title h1{font-size:15px;letter-spacing:3px;} #title p{display:none;}
+    #modePanel{font-size:10px;min-width:0;padding:5px 8px;line-height:1.5;left:6px;top:6px;} #expSlider{width:80px;}
+    #rightPanel{right:6px;top:6px;gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62vw;}
+    #rightPanel button{font-size:10px;padding:4px 7px;}
+    #rightPanel .panel{font-size:10px;padding:4px 7px;}
+    #camWrap{width:88px;left:6px;bottom:6px;} #cam{width:88px;} #camLabel{font-size:9px;padding:2px 5px;}
+    #memBar{bottom:8px;padding:5px 9px;} #greetText{font-size:19px;} #greetCard{padding:12px 16px;top:46%;}
+    .wishChip{display:none;}
   }
 </style>
 <script type="importmap">
@@ -1108,6 +1110,7 @@ function animate(){
 }
 animate();
 window.addEventListener('resize', ()=>{
+  dist=window.innerWidth<window.innerHeight?21:13.5;
   camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);

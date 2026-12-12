@@ -34,7 +34,7 @@
   #greet{position:fixed;inset:0;z-index:7;display:none;pointer-events:none;}
   #greetCard{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);max-width:680px;width:88%;text-align:center;padding:30px 34px;pointer-events:auto;background:none;border:none;backdrop-filter:none;box-shadow:none;}
   #greetTitle{font-size:13px;letter-spacing:3px;color:#fbbf24;margin-bottom:12px;}
-  #greetText{font-size:32px;line-height:1.5;color:#f0dfba;font-family:Georgia,"Times New Roman",serif;text-shadow:0 2px 18px rgba(0,0,0,.6);}
+  #greetText{font-size:42px;line-height:1.5;color:#f7ead0;font-weight:600;font-family:Georgia,"Times New Roman",serif;text-shadow:0 0 26px rgba(240,200,110,.65),0 2px 18px rgba(0,0,0,.6);}
   #greetZh{margin-top:12px;font-size:15px;color:#a7f3d0;}
   #greetExit{margin-top:18px;background:rgba(245,158,11,.35);color:#fff;border:1px solid rgba(253,230,138,.6);border-radius:999px;padding:7px 20px;font-size:13px;cursor:pointer;}
   .chip{position:absolute;padding:10px 16px;font-size:14px;color:#fde68a;pointer-events:auto;cursor:pointer;}
@@ -348,7 +348,7 @@ function registerInstanced(geo, mat, count){
     {geo:geo.box,    mat:mat.gold,  weight:0.08},
     {geo:geo.cane,   mat:mat.cane,  weight:0.06}
   ];
-  const TOTAL=IS_MOBILE?480:760;
+  const TOTAL=IS_MOBILE?560:880;
   const counts=new Array(kinds.length).fill(0);
   for(let i=0;i<TOTAL;i++){
     let r=Math.random(), k=0;
@@ -525,7 +525,7 @@ const groundRings=[];
 // ---------- 礼物盒 ----------
 const gifts=[];
 (function(){
-  const defs=[[-2.9,0xf3e5cf,0xe88ca0],[-1.75,0xe8dcc3,0xe88ca0],[0.1,0xc0272d,0xffffff],[1.85,0x3fae9c,0xffffff],[3.0,0xf3e5cf,0xd9a84e]];
+  const defs=[[-3.6,0xe88ca0,0xffffff],[-2.9,0xf3e5cf,0xe88ca0],[-1.75,0xe8dcc3,0xe88ca0],[0.1,0xc0272d,0xffffff],[1.85,0x3fae9c,0xffffff],[3.0,0xf3e5cf,0xd9a84e],[3.7,0x3fae9c,0xf0dfba],[-0.9,0xd9a84e,0xc0272d]];
   defs.forEach((d,idx)=>{
     const g2=new THREE.Group();
     const boxMat=new THREE.MeshStandardMaterial({color:d[1], roughness:0.5, metalness:0.2, envMapIntensity:0.9});
@@ -588,7 +588,7 @@ const specialOrn=[];
     group.add(obj);
     specialOrn.push({obj, tree, gal:galaxyPoint(), s, spin:Math.random()*Math.PI*2});
   }
-  for(let i=0;i<8;i++){
+  for(let i=0;i<4;i++){
     const bell=new THREE.Group();
     const m=i%3?goldMat:silverMat;
     const dome=new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12,0,Math.PI*2,0,Math.PI*0.62), m);
@@ -600,7 +600,7 @@ const specialOrn=[];
     place(bell, 1.1+Math.random()*0.5);
   }
   const bowCols=[0xe88ca0,0xc0272d,0xf3e5cf,0xe8b4b8];
-  for(let j=0;j<14;j++){
+  for(let j=0;j<22;j++){
     const bow=new THREE.Group();
     const bm=new THREE.MeshStandardMaterial({color:bowCols[j%4],roughness:0.55,emissive:bowCols[j%4],emissiveIntensity:0.18,envMapIntensity:0.9});
     [-1,1].forEach(side=>{
@@ -616,7 +616,7 @@ const specialOrn=[];
     place(bow, 1.05+Math.random()*0.45);
   }
   const caneMat=new THREE.MeshStandardMaterial({map:caneTexture(),roughness:0.35,envMapIntensity:0.9});
-  for(let k2=0;k2<9;k2++){
+  for(let k2=0;k2<16;k2++){
     const cane=new THREE.Group();
     const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.52,10), caneMat);
     stick.position.y=-0.26;
@@ -626,7 +626,7 @@ const specialOrn=[];
     cane.rotation.z=(Math.random()-0.5)*0.5;
     place(cane, 1.05+Math.random()*0.4);
   }
-  for(let m=0;m<18;m++){
+  for(let m=0;m<26;m++){
     const flake=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.44),
       new THREE.MeshBasicMaterial({map:flakeTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,opacity:0.96}));
     place(flake, 0.9+Math.random()*0.7);
@@ -640,7 +640,7 @@ const specialOrn=[];
   starShape.closePath();
   const miniStarGeo=new THREE.ExtrudeGeometry(starShape,{depth:0.05,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:1});
   miniStarGeo.center();
-  for(let n2=0;n2<16;n2++){
+  for(let n2=0;n2<24;n2++){
     place(new THREE.Mesh(miniStarGeo, n2%2?goldMat:silverMat), 1.0+Math.random()*0.6);
   }
 })();

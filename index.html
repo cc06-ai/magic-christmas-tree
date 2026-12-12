@@ -260,8 +260,8 @@ for(let i=0;i<FCOUNT;i++){
   fTree[i*3]=Math.cos(a)*r; fTree[i*3+1]=y-3.2-droop; fTree[i*3+2]=Math.sin(a)*r;
   fGal[i*3]=fTree[i*3]*1.07; fGal[i*3+1]=fTree[i*3+1]+0.06; fGal[i*3+2]=fTree[i*3+2]*1.07;
   if(Math.random()<0.04) tmpC.setHSL(0.4,0.35,0.62+Math.random()*0.12);
-  else tmpC.setHSL(0.395+Math.random()*0.05, 0.55+Math.random()*0.25,
-                   0.09+Math.random()*0.11+rf*0.09+(y>5.8?0.04:0));
+  else tmpC.setHSL(0.4+Math.random()*0.04, 0.6+Math.random()*0.22,
+                   0.06+Math.random()*0.09+rf*0.07+(y>5.8?0.03:0));
   fCol[i*3]=tmpC.r; fCol[i*3+1]=tmpC.g; fCol[i*3+2]=tmpC.b;
   fCur[i*3]=fTree[i*3]; fCur[i*3+1]=fTree[i*3+1]; fCur[i*3+2]=fTree[i*3+2];
 }
@@ -269,9 +269,30 @@ const fGeo=new THREE.BufferGeometry();
 fGeo.setAttribute('position', new THREE.BufferAttribute(fCur,3));
 fGeo.setAttribute('color', new THREE.BufferAttribute(fCol,3));
 group.add(new THREE.Points(fGeo, new THREE.PointsMaterial({
-  map:softTex, size:0.155, vertexColors:true, transparent:true, opacity:0.95,
+  map:softTex, size:0.185, vertexColors:true, transparent:true, opacity:0.97,
   depthWrite:false, alphaTest:0.02
 })));
+
+// ---------- 树身实体（给树结构，不再只是粒子） ----------
+(function(){
+  const geo=new THREE.ConeGeometry(3.05, 7.3, 56, 26, false);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const r=Math.sqrt(x*x+z*z);
+    if(r>0.01){
+      const tier=1+0.14*Math.sin((y+3.65)*3.4+0.7);
+      const noise=1+(Math.sin(x*7.3+y*5.1)+Math.cos(z*6.7-y*4.3))*0.035;
+      pos.setX(i, x*tier*noise); pos.setZ(i, z*tier*noise);
+    }
+  }
+  geo.computeVertexNormals();
+  const body=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color:0x0c4529, roughness:0.92, metalness:0.05, flatShading:true, envMapIntensity:0.35,
+    emissive:0x04240f, emissiveIntensity:0.5}));
+  body.position.y=0.42;
+  group.add(body);
+})();
 
 // ---------- 装饰物粒子系统（实例化 3D 挂饰组成树身） ----------
 const particles=[];       // {holder, mesh, index, posTree, posGal, baseScale, spin, isDust}
@@ -330,7 +351,8 @@ function registerInstanced(geo, mat, count){
       const aa=y*7.5+Math.random()*Math.PI*2;
       const posTree=new THREE.Vector3(Math.cos(aa)*rr, y-3.2-0.3*(1-y/8), Math.sin(aa)*rr);
       holder.position.copy(posTree);
-      particles.push({holder, mesh, index:i, posTree, posGal:galaxyPoint(),
+      const scatter=Math.random()<0.32;
+      particles.push({holder, mesh, index:i, posTree, posGal:scatter?galaxyPoint():posTree.clone(), scatter,
         baseScale:s, spin:new THREE.Vector3((Math.random()-0.5)*1.6,(Math.random()-0.5)*1.6,(Math.random()-0.5)*1.6),
         isDust:false});
     }
@@ -368,8 +390,8 @@ function updateParticles(dt, eE, t){
       p.holder.rotation.y+=0.35*dt;
       p.holder.rotation.x*=0.98; p.holder.rotation.z*=0.98;
     }
-    let s=p.baseScale;
-    if(p.isDust) s=p.baseScale*eE*(0.8+0.4*Math.sin(t*4+p.index));
+    let s=p.baseScale*(p.scatter?(1-0.25*eE):1)*dimFactor;
+    if(p.isDust) s=p.baseScale*eE*0.55*(0.8+0.4*Math.sin(t*4+p.index));
     p.holder.scale.setScalar(Math.max(0.0001,s));
     p.holder.updateMatrix();
     p.mesh.setMatrixAt(p.index, p.holder.matrix);
@@ -452,12 +474,12 @@ function ribbonPoint(u, ph, t, E, out){
   const hy=u*6.85, hr=treeRadius(hy)+0.16, ha=ph+u*Math.PI*5.2+t*0.12;
   const tx=Math.cos(ha)*hr, ty=hy-3.18-0.28*(1-hy/8), tz=Math.sin(ha)*hr;
   const ga=ph+u*Math.PI*2+t*0.06;
-  const ringR=ph===0?5.4:6.3;
+  const ringR=ph===0?6.4:7.4;
   const gx=Math.cos(ga)*ringR, gy=0.4+Math.sin(ga+ph)*1.7, gz=Math.sin(ga)*ringR;
   out.set(tx+(gx-tx)*E, ty+(gy-ty)*E, tz+(gz-tz)*E);
 }
 function updateRibbon(mesh, E, t){
-  const {N, phase:ph, width}=mesh.userData, w=width/2;
+  const {N, phase:ph, width}=mesh.userData, w=width/2*(1-0.45*E);
   const arr=mesh.geometry.attributes.position.array;
   for(let i=0;i<N;i++){
     const u=i/(N-1);
@@ -720,8 +742,8 @@ function addCard(texture, caption){
   const frame=new THREE.Mesh(new THREE.BoxGeometry(1.24,0.95,0.035),
     new THREE.MeshStandardMaterial({color:0xd4af37, metalness:0.85, roughness:0.3, envMapIntensity:1.6}));
   const face=new THREE.Mesh(new THREE.PlaneGeometry(1.16,0.87),
-    new THREE.MeshBasicMaterial({map:texture, color:0xb4b4b4, transparent:true, opacity:1, side:THREE.DoubleSide}));
-  face.position.z=0.021;
+    new THREE.MeshBasicMaterial({map:texture, color:0xc8c8c8, transparent:true, opacity:1, side:THREE.DoubleSide, depthTest:false}));
+  face.position.z=0.021; face.renderOrder=20; frame.renderOrder=19;
   const back=face.clone(); back.rotation.y=Math.PI; back.position.z=-0.021;
   grp.add(frame,face,back);
   scene.add(grp);
@@ -759,6 +781,7 @@ $('fileIn').addEventListener('change', function(){
 
 // ---------- 状态机 ----------
 let E=0, targetE=0, uiMode='normal', memZoom=3.0, wishIndex=0;
+let dimFactor=1;
 const wishes=[
   {t:'Warm Wishes', en:'May your Christmas be filled with joy, happiness, and warm holiday cheer.', zh:'愿你的圣诞充满欢乐、幸福与温暖的节日气息。'},
   {t:'Peace & Love', en:'May peace and love surround you and everyone you hold dear.', zh:'愿平安与爱环绕你和你在乎的每一个人。'},
@@ -976,6 +999,7 @@ function animate(){
     morphPoints(L.geo, L.tree, L.gal, eE, 650);
     L.mat.opacity=0.42+0.33*Math.sin(t*2.6+L.phase);
   });
+  dimFactor+=(((uiMode==='memory')?0.45:1)-dimFactor)*(1-Math.pow(0.001,dt));
   updateParticles(dt, eE, t);
   updateSpecialOrn(eE, t);
   ribbons.forEach(rb=>updateRibbon(rb, eE, t));
@@ -1010,7 +1034,7 @@ function animate(){
   });
   // 照片卡
   group.updateMatrixWorld();
-  focusPos.set(0, 0.9, dist-6.5);
+  focusPos.set(0, 0.9, dist-5.2);
   cards.forEach((cd, idx)=>{
     const slot=cardSlots[idx%cardSlots.length];
     tmpV.copy(slot.tree).lerp(slot.gal, eE);

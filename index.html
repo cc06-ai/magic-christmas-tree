@@ -83,6 +83,7 @@
   <button id="bTurbo" style="display:none">🌀 TURBO SPIN</button>
   <button id="bSave">💾 保存图片</button>
   <button id="bFire">🎆 放烟花（彩蛋）</button>
+  <button id="bMusic">🎵 背景音乐 · Last Christmas</button>
 </div>
 <input id="fileIn" type="file" accept="image/*" multiple style="display:none">
 
@@ -1113,6 +1114,51 @@ window.addEventListener('resize', ()=>{
   composer.setSize(window.innerWidth, window.innerHeight);
 });
 updateMemLabel(); setModeLabel();
+
+// ---------- 背景音乐：Last Christmas 合成器演奏版 ----------
+let musicCtx=null, musicOn=false, musicTimer=null;
+const NOTE={D4:293.66,E4:329.63,'F#4':369.99,G4:392,A4:440,B4:493.88,D5:587.33,E5:659.25,'F#5':739.99,G5:783.99,A5:880,B3:246.94,A3:220,G3:196,'F#3':185,D3:146.83,B2:123.47,G2:98,A2:110};
+function playTone(freq, t0, dur, vol, type){
+  const o=musicCtx.createOscillator(), g=musicCtx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g).connect(musicCtx.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function scheduleMusicLoop(){
+  if(!musicOn) return;
+  const beat=0.52, t0=musicCtx.currentTime+0.08;
+  // 主旋律（副歌段落）
+  const mel=[['F#5',1],['E5',1],['D5',1],['B4',1],['D5',1.5],['E5',0.5],['F#5',2],
+             ['E5',1],['D5',1],['B4',1],['A4',1],['B4',1.5],['D5',0.5],['E5',2],
+             ['F#5',1],['E5',1],['D5',1],['B4',1],['D5',1.5],['E5',0.5],['G5',2],
+             ['F#5',1.5],['E5',0.5],['D5',1],['B4',1],['A4',2],['D5',2]];
+  let t=t0;
+  for(const [n,d] of mel){ playTone(NOTE[n], t, d*beat*1.15, 0.16, 'triangle'); playTone(NOTE[n]*2, t, d*beat*0.7, 0.035, 'sine'); t+=d*beat; }
+  // 和弦垫 D - Bm - G - A 循环
+  const chords=[['D3','F#4','A4'],['B2','D4','F#4'],['G2','B3','D4'],['A2','E4','A4']];
+  const barDur=4*beat;
+  for(let bar=0; bar<7; bar++){
+    const ch=chords[bar%4], bt=t0+bar*barDur;
+    playTone(NOTE[ch[0]], bt, barDur*1.05, 0.10, 'sine');
+    playTone(NOTE[ch[1]], bt, barDur*1.05, 0.045, 'triangle');
+    playTone(NOTE[ch[2]], bt, barDur*1.05, 0.045, 'triangle');
+    // 雪橇铃点缀
+    for(let s=0;s<4;s++) playTone(6200+Math.random()*800, bt+s*beat+beat/2, 0.09, 0.012, 'sine');
+  }
+  const total=28*beat;
+  musicTimer=setTimeout(scheduleMusicLoop, total*1000-120);
+}
+document.getElementById('bMusic').onclick=function(){
+  if(!musicCtx) musicCtx=new (window.AudioContext||window.webkitAudioContext)();
+  musicOn=!musicOn;
+  this.classList.toggle('on', musicOn);
+  this.textContent=musicOn?'🔇 关闭音乐':'🎵 背景音乐 · Last Christmas';
+  if(musicOn){ musicCtx.resume(); scheduleMusicLoop(); }
+  else { clearTimeout(musicTimer); musicCtx.suspend(); }
+};
 </script>
 </body>
 </html>

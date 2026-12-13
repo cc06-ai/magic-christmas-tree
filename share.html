@@ -1142,12 +1142,14 @@ function onHandResultsInner(res){
   for(const k in tally){ if(k!=='none' && tally[k]>best){ best=tally[k]; g=k; } }
   if(best<3) g='none';
   lastRaw=g;
-  // 滑动：只在手掌张开类手势下、位移够大够快才触发，防普通移动误触
+  // 滑动：挥动时有运动模糊、投票常掉到 none，所以不看投票结果，
+  // 只要求当前帧至少三指伸直；位移门槛放低到画面宽 8.5%
   wristHist.push({x:lm[0].x, t:now});
-  while(wristHist.length && now-wristHist[0].t>400) wristHist.shift();
-  if(wristHist.length>2 && now>swipeCooldown && (g==='palm'||g==='back')){
+  while(wristHist.length && now-wristHist[0].t>350) wristHist.shift();
+  const openN=fingerExt(lm,5,6,8,lm[0])+fingerExt(lm,9,10,12,lm[0])+fingerExt(lm,13,14,16,lm[0])+fingerExt(lm,17,18,20,lm[0]);
+  if(wristHist.length>2 && now>swipeCooldown && openN>=3){
     const dx=-(lm[0].x-wristHist[0].x);
-    if(Math.abs(dx)>0.14){ swipeCooldown=now+900; wristHist.length=0; setHot('swipe'); fireGesture('swipe', dx>0?1:-1); }
+    if(Math.abs(dx)>0.085){ swipeCooldown=now+700; wristHist.length=0; setHot('swipe'); fireGesture('swipe', dx>0?1:-1); }
   }
   if(g!==holdGesture){ holdGesture=g; holdSince=now; }
   const held=now-holdSince;

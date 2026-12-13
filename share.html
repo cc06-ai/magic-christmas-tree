@@ -1213,7 +1213,7 @@ function openMusicPanel(mode){
   musicMode=mode; mPanel.style.display='block'; mStatus.textContent='';
   if(mode==='netease'){
     mTitle.textContent='🎵 网易云音乐';
-    mHint.innerHTML='在网易云里打开歌曲 → 分享 → 复制链接，粘贴到下面即可循环播放。<br>会员/付费歌曲外链播不了，换一首免费的试试。';
+    mHint.innerHTML='在网易云里分享歌曲，把复制的整段文字粘贴到下面即可（短链接也行）。<br>会员/付费歌曲外链可能播不了，会自动换官方播放器试。';
     mInput.placeholder='粘贴网易云歌曲链接，如 music.163.com/song?id=…';
   }else{
     mTitle.textContent='🎶 QQ音乐';
@@ -1234,20 +1234,34 @@ document.getElementById('musicStop').onclick=()=>{
 };
 mInput.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('musicPlay').click(); });
 
+function showFrame(src,height,status){
+  stopAllMusic();
+  qqFrame.src=src; qqFrame.style.height=height+'px'; qqFrame.style.display='block';
+  if(status) mStatus.textContent=status;
+}
 function playNetease(text){
+  const btn=document.getElementById('bNetease');
   const m=text.match(/[?&]id=(\d+)/)||text.match(/song\/(\d+)/)||text.match(/^\s*(\d{4,})\s*$/);
-  if(!m){ mStatus.textContent='没认出歌曲 ID。粘贴完整分享链接（带 id=数字的那种）；短链接先打开再复制地址栏链接。'; return; }
-  const id=m[1], btn=document.getElementById('bNetease');
+  if(!m){
+    const u=text.match(/https?:\/\/163cn\.tv\/[A-Za-z0-9]+/);
+    if(u){ showFrame(u[0],430,'短链接已打开网易云歌曲页，在下面点播放即可。若播不了，是这首歌的外链限制，换免费歌曲或用 MP3。'); btn.classList.add('on'); curBtn=btn; return; }
+    mStatus.textContent='没认出歌曲。把分享的整段文字或链接粘贴进来就行。'; return;
+  }
+  const id=m[1];
   mStatus.textContent='加载中…';
+  let fell=false;
   playAudioSrc('https://music.163.com/song/media/outer/url?id='+id+'.mp3', btn, '网易云音乐',
-    ()=>{ mStatus.textContent='这首播不了，多半是会员/付费或已下架。换一首免费歌曲再试。'; btn.classList.remove('on'); btn.textContent='🎵 网易云音乐'; });
+    ()=>{ if(fell) return; fell=true;
+      showFrame('https://music.163.com/outchain/player?type=2&id='+id+'&auto=0&height=66',86,
+        '这首歌直链播不了（多半是会员/付费限制），已换官方播放器，点封面上的 ▶ 试试；还不行就换免费歌曲，或下载后用「我的 MP3」。');
+      btn.classList.add('on'); curBtn=btn; btn.textContent='🎵 网易云音乐'; });
   btn.textContent='⏸ 网易云音乐';
   mStatus.textContent='正在播放（循环）。点右上角「网易云音乐」可暂停/继续。';
 }
 function showQQPlayer(songid){
   stopAllMusic();
   qqFrame.src='https://i.y.qq.com/n2/m/outchain/player/index.html?songid='+songid+'&songtype=0';
-  qqFrame.style.display='block';
+  qqFrame.style.height='86px'; qqFrame.style.display='block';
   document.getElementById('bQQ').classList.add('on'); curBtn=document.getElementById('bQQ');
   mStatus.textContent='QQ音乐播放器已加载，点播放器里的 ▶ 播放。';
 }

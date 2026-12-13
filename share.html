@@ -923,26 +923,108 @@ document.querySelectorAll('.chip').forEach(ch=>{
   ch.onclick=()=>{ enterGreeting(); showWish(parseInt(ch.getAttribute('data-w'),10)); };
 });
 
-// ---------- 烟花 ----------
-const fireworks=[];
-function launchFirework(){
-  const n=260, pos=new Float32Array(n*3), vel=[];
-  const ox=(Math.random()-0.5)*7, oy=1.5+Math.random()*3.5, oz=(Math.random()-0.5)*3;
-  const col=new THREE.Color().setHSL(Math.random(),0.9,0.65), cols=new Float32Array(n*3);
-  for(let i=0;i<n;i++){
-    pos[i*3]=ox; pos[i*3+1]=oy; pos[i*3+2]=oz;
-    const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1), sp=2+Math.random()*3.5;
-    vel.push(new THREE.Vector3(Math.sin(ph)*Math.cos(th)*sp, Math.cos(ph)*sp, Math.sin(ph)*Math.sin(th)*sp));
-    cols[i*3]=col.r; cols[i*3+1]=col.g; cols[i*3+2]=col.b;
-  }
+// ---------- 烟花（迪士尼式：升空火箭 + 拖尾 + 多弹型齐射） ----------
+const fireworks=[], rockets=[];
+const FW_COLORS=[[1,0.78,0.25],[1,0.42,0.55],[0.35,0.9,0.85],[0.62,0.5,1],[1,0.55,0.25],[0.55,0.85,1],[1,0.9,0.65]];
+function makeSparkPoints(n, trail){
+  const total=n*trail, pos=new Float32Array(total*3), col=new Float32Array(total*3);
   const g=new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  g.setAttribute('color', new THREE.BufferAttribute(cols,3));
-  const pts=new THREE.Points(g, new THREE.PointsMaterial({map:softTex,size:0.14,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
-  scene.add(pts);
-  fireworks.push({pts, vel, life:1});
+  g.setAttribute('color', new THREE.BufferAttribute(col,3));
+  const pts=new THREE.Points(g, new THREE.PointsMaterial({map:softTex,size:0.13,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+  pts.frustumCulled=false;
+  return pts;
+}
+function explode(x,y,z){
+  const kind=['peony','willow','ring','peony','strobe'][Math.floor(Math.random()*5)];
+  const base=FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)];
+  const n=kind==='willow'?300:kind==='ring'?220:420, trail=kind==='willow'?16:10;
+  const sparks=[];
+  const tilt=Math.random()*Math.PI, tiltAxis=new THREE.Vector3(Math.cos(tilt),0.35,Math.sin(tilt)).normalize();
+  for(let i=0;i<n;i++){
+    let v;
+    if(kind==='ring'){
+      const th=i/n*Math.PI*2;
+      v=new THREE.Vector3(Math.cos(th),Math.sin(th),0).applyAxisAngle(tiltAxis,0.9).multiplyScalar(3.4);
+    }else{
+      const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1);
+      const sp=kind==='willow'?2.2+Math.random()*1.4:2.6+Math.random()*2.2;
+      v=new THREE.Vector3(Math.sin(ph)*Math.cos(th)*sp, Math.cos(ph)*sp, Math.sin(ph)*Math.sin(th)*sp);
+    }
+    const inner=Math.random()<0.28;
+    sparks.push({p:new THREE.Vector3(x,y,z), v, hist:[],
+      c:inner?[1,0.96,0.88]:base, tw:Math.random()*Math.PI*2});
+  }
+  const pts=makeSparkPoints(n,trail); scene.add(pts);
+  // 爆心闪光
+  const flash=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:new THREE.Color(base[0],base[1],base[2]),transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  flash.position.set(x,y,z); flash.scale.set(0.6,0.6,1); scene.add(flash);
+  fireworks.push({pts,sparks,trail,kind,age:0,life:kind==='willow'?3.4:2.4,flash});
+}
+function launchRocket(delay){
+  const x=(Math.random()-0.5)*9, z=-2.5+(Math.random()-0.5)*3;
+  rockets.push({p:new THREE.Vector3(x,-4.2,z), vy:7.5+Math.random()*2.2,
+    targetY:3.2+Math.random()*3.4, delay, hist:[], wob:Math.random()*10});
+  const pts=makeSparkPoints(1,14); scene.add(pts); rockets[rockets.length-1].pts=pts;
+}
+function launchFirework(){
+  const shots=3+Math.floor(Math.random()*3);
+  for(let i=0;i<shots;i++) launchRocket(i*0.28+Math.random()*0.15);
 }
 $('bFire').onclick=launchFirework;
+function updateFireworks(dt,t){
+  for(let i=rockets.length-1;i>=0;i--){
+    const r=rockets[i];
+    if(r.delay>0){ r.delay-=dt; continue; }
+    r.vy-=3.4*dt; r.p.y+=r.vy*dt; r.p.x+=Math.sin(t*22+r.wob)*dt*0.35;
+    r.hist.unshift(r.p.clone()); if(r.hist.length>14) r.hist.pop();
+    const pos=r.pts.geometry.attributes.position.array, col=r.pts.geometry.attributes.color.array;
+    for(let k=0;k<14;k++){
+      const h=r.hist[Math.min(k,r.hist.length-1)]||r.p, f=1-k/14;
+      pos[k*3]=h.x+(Math.random()-0.5)*0.05*k; pos[k*3+1]=h.y; pos[k*3+2]=h.z;
+      col[k*3]=1*f; col[k*3+1]=0.72*f; col[k*3+2]=0.3*f;
+    }
+    r.pts.geometry.attributes.position.needsUpdate=true;
+    r.pts.geometry.attributes.color.needsUpdate=true;
+    if(r.p.y>=r.targetY || r.vy<1.2){
+      explode(r.p.x,r.p.y,r.p.z);
+      scene.remove(r.pts); r.pts.geometry.dispose(); rockets.splice(i,1);
+    }
+  }
+  for(let i=fireworks.length-1;i>=0;i--){
+    const fw=fireworks[i]; fw.age+=dt;
+    const pos=fw.pts.geometry.attributes.position.array, col=fw.pts.geometry.attributes.color.array;
+    const drag=fw.kind==='willow'?0.55:1.15, grav=fw.kind==='willow'?1.5:2.3;
+    fw.sparks.forEach((sp,idx)=>{
+      sp.v.multiplyScalar(Math.exp(-drag*dt)); sp.v.y-=grav*dt;
+      sp.p.addScaledVector(sp.v,dt);
+      sp.hist.unshift(sp.p.clone()); if(sp.hist.length>fw.trail) sp.hist.pop();
+      // 颜色冷却：白热 -> 本色 -> 暗红熄灭；末段闪烁
+      const lifeF=Math.max(0,1-fw.age/fw.life);
+      let tw=1;
+      if(fw.kind==='strobe' && fw.age>0.7) tw=(Math.sin(t*26+sp.tw)>0.2)?1:0.08;
+      else if(lifeF<0.35) tw=0.55+0.45*Math.sin(t*30+sp.tw*7);
+      const cool=Math.min(1,fw.age*2.2);
+      const cr=(1+(sp.c[0]-1)*cool)*lifeF*tw, cg=(0.97+(sp.c[1]-0.97)*cool)*lifeF*lifeF*tw, cb=(0.9+(sp.c[2]-0.9)*cool)*lifeF*lifeF*lifeF*tw;
+      for(let k=0;k<fw.trail;k++){
+        const h=sp.hist[Math.min(k,sp.hist.length-1)]||sp.p, f=Math.pow(1-k/fw.trail,1.6), j=(idx*fw.trail+k)*3;
+        pos[j]=h.x; pos[j+1]=h.y; pos[j+2]=h.z;
+        col[j]=cr*f; col[j+1]=cg*f; col[j+2]=cb*f;
+      }
+    });
+    fw.pts.geometry.attributes.position.needsUpdate=true;
+    fw.pts.geometry.attributes.color.needsUpdate=true;
+    if(fw.flash){
+      const fs=0.6+fw.age*9; fw.flash.scale.set(fs,fs,1);
+      fw.flash.material.opacity=Math.max(0,0.95-fw.age*3.2);
+      if(fw.flash.material.opacity<=0){ scene.remove(fw.flash); fw.flash=null; }
+    }
+    if(fw.age>=fw.life){
+      if(fw.flash) scene.remove(fw.flash);
+      scene.remove(fw.pts); fw.pts.geometry.dispose(); fireworks.splice(i,1);
+    }
+  }
+}
 $('bSave').onclick=()=>{
   composer.render();
   canvas.toBlob(b=>{
@@ -1000,17 +1082,33 @@ let lastRaw='none', lastGesture='none', stableCount=0, swipeCooldown=0;
 const wristHist=[];
 const GLABEL={palm:'Open palm', fist:'Fist', back:'Back of hand', v:'V sign', pinch:'Pinch', swipe:'Swipe', none:'—'};
 const d2=(a,b)=>{ const dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); };
+function fingerExt(lm, mcp, pip, tip, wrist){
+  // 伸直判定：PIP 关节角接近 180° 且指尖离腕比 PIP 远（单看距离会被侧弯骗）
+  const ax=lm[mcp].x-lm[pip].x, ay=lm[mcp].y-lm[pip].y;
+  const bx=lm[tip].x-lm[pip].x, by=lm[tip].y-lm[pip].y;
+  const cos=(ax*bx+ay*by)/((Math.hypot(ax,ay)*Math.hypot(bx,by))||1);
+  return (cos<-0.72 && d2(lm[tip],wrist)>d2(lm[pip],wrist)*1.08) ? 1:0;
+}
 function classify(lm, label){
   const wrist=lm[0], scale=d2(wrist, lm[9])||0.1;
-  const tips=[8,12,16,20], pips=[6,10,14,18], ext=[0,0,0,0];
-  let n=0;
-  for(let i=0;i<4;i++){ ext[i]= d2(lm[tips[i]],wrist) > d2(lm[pips[i]],wrist)*1.12 ? 1:0; n+=ext[i]; }
-  if(d2(lm[4],lm[8])<scale*0.45 && d2(lm[8],wrist)>d2(lm[6],wrist)*0.9) return 'pinch';
+  const ext=[
+    fingerExt(lm,5,6,8,wrist), fingerExt(lm,9,10,12,wrist),
+    fingerExt(lm,13,14,16,wrist), fingerExt(lm,17,18,20,wrist)];
+  const n=ext[0]+ext[1]+ext[2]+ext[3];
+  // 拇指：指尖离小指根远 = 张开，贴近掌心 = 收起
+  const thumbOpen=d2(lm[4],lm[17])>scale*0.95;
+  // 捏合：拇指食指尖相触，且其余手指至少一根伸直（排除握拳误判）
+  if(d2(lm[4],lm[8])<scale*0.38 && (ext[1]||ext[2]||ext[3])) return 'pinch';
+  // 比V：食指中指伸直，无名指小指明确弯曲
   if(ext[0]&&ext[1]&&!ext[2]&&!ext[3]) return 'v';
-  if(n===0) return 'fist';
+  // 握拳：四指全弯且拇指收起
+  if(n===0 && !thumbOpen) return 'fist';
+  // 张掌/手背：四指伸直；掌面法线太侧（|nz|小）时不下结论，防翻面抖动
   if(n===4){
     const v1x=lm[5].x-wrist.x, v1y=lm[5].y-wrist.y, v2x=lm[17].x-wrist.x, v2y=lm[17].y-wrist.y;
-    const nz=v1x*v2y-v1y*v2x;
+    const nz=(v1x*v2y-v1y*v2x)/((Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y))||1);
+    if(Math.abs(nz)<0.18) return 'none';
+    // MediaPipe 的 handedness 按镜像自拍假设输出，原始帧下左右互换，故符号如此
     const isBack=(label==='Right'&&nz>0)||(label==='Left'&&nz<0);
     return isBack?'back':'palm';
   }
@@ -1026,30 +1124,39 @@ function onHandResults(res){
   modelReady=true;
   try{ onHandResultsInner(res); }catch(e){ /* 单帧坏数据直接丢弃 */ }
 }
+const voteBuf=[]; let holdGesture='none', holdSince=0;
 function onHandResultsInner(res){
   const now=performance.now();
   const lm=(res.multiHandLandmarks && res.multiHandLandmarks[0]) ? res.multiHandLandmarks[0] : null;
   if(!lm || lm.length<21){
-    lastRaw='none'; lastGesture='none'; stableCount=0; wristHist.length=0;
+    lastRaw='none'; lastGesture='none'; stableCount=0; wristHist.length=0; voteBuf.length=0; holdGesture='none';
     camLabel.textContent='Camera on · 未检测到手'; gestNameEl.textContent='—'; setHot('none');
     return;
   }
   const label=(res.multiHandedness&&res.multiHandedness[0])?res.multiHandedness[0].label:'Right';
-  const g=classify(lm, label);
+  const raw=classify(lm, label);
+  // 最近 5 帧投票，多数才算数，滤掉单帧误判
+  voteBuf.push(raw); if(voteBuf.length>5) voteBuf.shift();
+  const tally={}; voteBuf.forEach(x=>tally[x]=(tally[x]||0)+1);
+  let g='none', best=0;
+  for(const k in tally){ if(k!=='none' && tally[k]>best){ best=tally[k]; g=k; } }
+  if(best<3) g='none';
   lastRaw=g;
+  // 滑动：只在手掌张开类手势下、位移够大够快才触发，防普通移动误触
   wristHist.push({x:lm[0].x, t:now});
-  while(wristHist.length && now-wristHist[0].t>450) wristHist.shift();
-  if(wristHist.length>2 && now>swipeCooldown){
+  while(wristHist.length && now-wristHist[0].t>400) wristHist.shift();
+  if(wristHist.length>2 && now>swipeCooldown && (g==='palm'||g==='back')){
     const dx=-(lm[0].x-wristHist[0].x);
-    if(Math.abs(dx)>0.105){ swipeCooldown=now+700; wristHist.length=0; setHot('swipe'); fireGesture('swipe', dx>0?1:-1); }
+    if(Math.abs(dx)>0.14){ swipeCooldown=now+900; wristHist.length=0; setHot('swipe'); fireGesture('swipe', dx>0?1:-1); }
   }
-  if(g===lastGesture) stableCount++; else { lastGesture=g; stableCount=1; }
+  if(g!==holdGesture){ holdGesture=g; holdSince=now; }
+  const held=now-holdSince;
   camLabel.textContent='Camera on · Hand detected · '+GLABEL[g];
   gestNameEl.textContent=GLABEL[g];
   if(g!=='none') setHot(g);
   if(now>actionCooldown){
-    if(stableCount>=3 && (g==='palm'||g==='fist')){ actionCooldown=now+700; if(g==='palm') palmAction(); else fistAction(); }
-    else if(stableCount>=6 && (g==='v'||g==='pinch')){ actionCooldown=now+900; stableCount=0; fireGesture(g); }
+    if(held>=180 && (g==='palm'||g==='fist')){ actionCooldown=now+800; holdSince=now; if(g==='palm') palmAction(); else fistAction(); }
+    else if(held>=280 && (g==='v'||g==='pinch')){ actionCooldown=now+1000; holdSince=now; fireGesture(g); }
   }
 }
 $('bCam').onclick=function(){
@@ -1057,7 +1164,7 @@ $('bCam').onclick=function(){
   if(typeof Hands==='undefined' || typeof Camera==='undefined'){ camLabel.textContent='手势库没加载出来，检查网络后刷新页面'; return; }
   modelReady=false;
   const hands=new Hands({locateFile:f=>'https://cdn.npmmirror.com/packages/@mediapipe/hands/0.4.1675469240/files/'+f});
-  hands.setOptions({maxNumHands:1, modelComplexity:0, minDetectionConfidence:0.5, minTrackingConfidence:0.5});
+  hands.setOptions({maxNumHands:1, modelComplexity:1, minDetectionConfidence:0.5, minTrackingConfidence:0.5});
   hands.onResults(onHandResults);
   let sendErrs=0;
   camObj=new Camera(video, {onFrame:()=>hands.send({image:video}).then(()=>{sendErrs=0;}).catch(()=>{ if(++sendErrs>40) camLabel.textContent='模型持续出错，刷新页面重试'; }), width:640, height:480});
@@ -1145,17 +1252,7 @@ function animate(){
     const targetOp=(uiMode==='memory'&&idx!==memIndex)?0.22:1;
     cd.face.material.opacity+=(targetOp-cd.face.material.opacity)*0.2;
   });
-  // 烟花
-  for(let fk=fireworks.length-1;fk>=0;fk--){
-    const fw=fireworks[fk], fp=fw.pts.geometry.attributes.position.array;
-    for(let fn=0;fn<fw.vel.length;fn++){
-      fw.vel[fn].y-=2.2*dt;
-      fp[fn*3]+=fw.vel[fn].x*dt; fp[fn*3+1]+=fw.vel[fn].y*dt; fp[fn*3+2]+=fw.vel[fn].z*dt;
-    }
-    fw.pts.geometry.attributes.position.needsUpdate=true;
-    fw.life-=dt*0.55; fw.pts.material.opacity=Math.max(0, fw.life);
-    if(fw.life<=0){ scene.remove(fw.pts); fw.pts.geometry.dispose(); fireworks.splice(fk,1); }
-  }
+  updateFireworks(dt,t);
   autoRot+=dt*(turbo?2.0:0.1);
   group.rotation.y=rotY+autoRot;
   group.rotation.x=rotX;

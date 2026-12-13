@@ -14,11 +14,19 @@
   #modePanel{position:fixed;left:14px;top:14px;z-index:6;padding:10px 14px;font-size:13px;line-height:1.9;min-width:190px;}
   #modePanel b{color:#fbbf24;}
   #expSlider{width:150px;accent-color:#f59e0b;vertical-align:middle;}
-  #rightPanel{position:fixed;right:14px;top:14px;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
-  #rightPanel .panel{padding:8px 12px;font-size:13px;}
-  #rightPanel button{background:rgba(3,18,12,.6);color:#fde68a;border:1px solid rgba(253,230,138,.4);border-radius:10px;padding:8px 13px;font-size:13px;cursor:pointer;}
-  #rightPanel button:hover{background:rgba(253,230,138,.22);}
-  #rightPanel button.on{background:rgba(245,158,11,.45);color:#fff;}
+  #rightPanel{position:fixed;right:16px;top:16px;z-index:6;width:160px;padding:12px;border-radius:16px;
+    background:rgba(4,20,14,.55);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px);
+    box-shadow:0 2px 8px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45);}
+  #rightPanel .cap{font-size:10px;letter-spacing:2px;color:#94a3b8;margin:0 0 8px 4px;}
+  #rightPanel .cap2{margin-top:16px;}
+  #rightPanel .memLine{font-size:12px;color:#cbd5e1;margin:0 0 8px 4px;}
+  #rightPanel .memLine b{color:#fde68a;font-weight:600;}
+  #rightPanel button{display:flex;align-items:center;gap:8px;width:100%;height:32px;margin:0 0 4px;padding:0 12px;
+    background:rgba(255,255,255,.04);color:#e2e8f0;border:1px solid rgba(255,255,255,.08);border-radius:8px;
+    font-size:12px;line-height:1;cursor:pointer;text-align:left;transition:background .15s;}
+  #rightPanel button:last-of-type{margin-bottom:0;}
+  #rightPanel button:hover{background:rgba(255,255,255,.10);}
+  #rightPanel button.on{background:rgba(245,158,11,.28);border-color:rgba(245,158,11,.55);color:#fff;}
   #guide{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;gap:6px;padding:8px 10px;white-space:nowrap;}
   #guide span{font-size:12px;color:#cbd5e1;padding:5px 9px;border-radius:999px;border:1px solid transparent;}
   #guide span b{color:#fde68a;}
@@ -54,14 +62,13 @@
   #musicStatus{margin-top:10px;font-size:12px;line-height:1.6;color:#a7f3d0;min-height:18px;}
   #qqFrame{width:100%;height:86px;border:0;border-radius:8px;margin-top:10px;display:none;background:#fff;}
   @media (max-width:760px){ #musicPanel{right:50%;transform:translate(50%,-50%);} }
-  @media (max-width:760px){ #guide{display:none;} #title h1{font-size:18px;} #greetText{font-size:21px;} #modePanel{font-size:11px;min-width:0;padding:7px 10px;line-height:1.7;} #expSlider{width:96px;} #rightPanel button{font-size:11px;padding:6px 9px;} #rightPanel .panel{font-size:11px;padding:6px 9px;} #camWrap{width:118px;bottom:14px;} #cam{width:118px;} #camLabel{font-size:10px;padding:4px 7px;} #tip{display:none;} }
+  @media (max-width:760px){ #guide{display:none;} #title h1{font-size:18px;} #greetText{font-size:21px;} #modePanel{font-size:11px;min-width:0;padding:7px 10px;line-height:1.7;} #expSlider{width:96px;} #rightPanel{width:132px;padding:8px;right:8px;top:8px;} #rightPanel button{font-size:11px;height:28px;padding:0 8px;} #camWrap{width:118px;bottom:14px;} #cam{width:118px;} #camLabel{font-size:10px;padding:4px 7px;} #tip{display:none;} }
   @media (orientation:landscape) and (max-height:640px){
     #guide{display:none;} #tip{display:none;}
     #title{top:2px;} #title h1{font-size:15px;letter-spacing:3px;} #title p{display:none;}
     #modePanel{font-size:10px;min-width:0;padding:5px 8px;line-height:1.5;left:6px;top:6px;} #expSlider{width:80px;}
-    #rightPanel{right:6px;top:6px;gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62vw;}
-    #rightPanel button{font-size:10px;padding:4px 7px;}
-    #rightPanel .panel{font-size:10px;padding:4px 7px;}
+    #rightPanel{right:6px;top:6px;width:124px;padding:8px;}
+    #rightPanel button{font-size:10px;height:24px;padding:0 8px;} #rightPanel .cap{display:none;} #rightPanel .memLine{display:none;}
     #camWrap{width:88px;left:6px;bottom:6px;} #cam{width:88px;} #camLabel{font-size:9px;padding:2px 5px;}
     #memBar{bottom:8px;padding:5px 9px;} #greetText{font-size:19px;} #greetCard{padding:12px 16px;top:46%;}
     .wishChip{display:none;}
@@ -90,16 +97,18 @@
 </div>
 
 <div id="rightPanel">
-  <div class="panel">📷 <span id="memCount2">6</span> memories</div>
-  <button id="bUpload">⬆ 上传照片 (JPG/PNG/WebP)</button>
-  <button id="bCam">📷 开启摄像头手势</button>
+  <div class="memLine">📷 <b id="memCount2">6</b> 张照片</div>
+  <div class="cap">功能</div>
+  <button id="bUpload">⬆ 上传照片</button>
+  <button id="bCam">📷 开启手势</button>
   <button id="bTurbo" style="display:none">🌀 TURBO SPIN</button>
   <button id="bSave">💾 保存图片</button>
-  <button id="bFire">🎆 放烟花（彩蛋）</button>
+  <button id="bFire">🎆 放烟花</button>
+  <div class="cap cap2">音乐</div>
   <button id="bDefault">🎵 Last Christmas</button>
-  <button id="bNetease">🎵 网易云音乐</button>
+  <button id="bNetease">🎵 网易云</button>
   <button id="bQQ">🎶 QQ音乐</button>
-  <button id="bMp3">🎧 用我的 MP3</button>
+  <button id="bMp3">🎧 本地 MP3</button>
   <input id="mp3File" type="file" accept="audio/*" style="display:none">
 </div>
 <div id="musicPanel" class="panel">
@@ -1043,7 +1052,7 @@ function onHandResultsInner(res){
   }
 }
 $('bCam').onclick=function(){
-  if(camOn){ if(camObj) camObj.stop(); camOn=false; this.textContent='📷 开启摄像头手势'; camLabel.textContent='Camera off · 点右上角开启'; return; }
+  if(camOn){ if(camObj) camObj.stop(); camOn=false; this.textContent='📷 开启手势'; camLabel.textContent='Camera off · 点右上角开启'; return; }
   if(typeof Hands==='undefined' || typeof Camera==='undefined'){ camLabel.textContent='手势库没加载出来，检查网络后刷新页面'; return; }
   modelReady=false;
   const hands=new Hands({locateFile:f=>'https://cdn.npmmirror.com/packages/@mediapipe/hands/0.4.1675469240/files/'+f});
@@ -1052,7 +1061,7 @@ $('bCam').onclick=function(){
   let sendErrs=0;
   camObj=new Camera(video, {onFrame:()=>hands.send({image:video}).then(()=>{sendErrs=0;}).catch(()=>{ if(++sendErrs>40) camLabel.textContent='模型持续出错，刷新页面重试'; }), width:640, height:480});
   camObj.start();
-  camOn=true; this.textContent='📷 关闭摄像头手势';
+  camOn=true; this.textContent='📷 关闭手势';
   camLabel.textContent='Camera on · 手势模型加载中…（首次约几秒）';
   setTimeout(()=>{ if(camOn && !modelReady) camLabel.textContent='模型还没加载出来：多半是网络拉不到模型文件，换个网络或刷新重试'; }, 12000);
 };
@@ -1254,9 +1263,9 @@ document.getElementById('musicClose').onclick=()=>{ mPanel.style.display='none';
 document.getElementById('musicStop').onclick=()=>{
   defaultStopped=true;
   stopAllMusic();
-  document.getElementById('bNetease').textContent='🎵 网易云音乐';
+  document.getElementById('bNetease').textContent='🎵 网易云';
   document.getElementById('bQQ').textContent='🎶 QQ音乐';
-  document.getElementById('bMp3').textContent='🎧 用我的 MP3';
+  document.getElementById('bMp3').textContent='🎧 本地 MP3';
   mStatus.textContent='已停止。';
 };
 mInput.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('musicPlay').click(); });
@@ -1283,11 +1292,11 @@ function playNetease(text){
     else if(stage===2){
       showFrame('https://music.163.com/outchain/player?type=2&id='+id+'&auto=0&height=66',86,
         '这首歌外链播不了（多半是会员/付费限制），已换官方播放器，点封面上的 ▶ 试试；还不行就下载后用「我的 MP3」。');
-      btn.classList.add('on'); curBtn=btn; btn.textContent='🎵 网易云音乐';
+      btn.classList.add('on'); curBtn=btn; btn.textContent='🎵 网易云';
     }
   });
   trySrc('https://api.injahow.cn/meting/?server=netease&type=url&id='+id);
-  btn.textContent='⏸ 网易云音乐';
+  btn.textContent='⏸ 网易云';
   mStatus.textContent='正在播放（循环）。点右上角「网易云音乐」可暂停/继续。';
 }
 function showQQPlayer(songid){

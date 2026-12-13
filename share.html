@@ -105,7 +105,7 @@
   <button id="bSave">💾 保存图片</button>
   <button id="bFire">🎆 放烟花</button>
   <div class="cap cap2">音乐</div>
-  <button id="bDefault">🎵 Last Christmas</button>
+  <button id="bDefault">🎵 rainmood</button>
   <button id="bNetease">🎵 网易云</button>
   <button id="bQQ">🎶 QQ音乐</button>
   <button id="bMp3">🎧 本地 MP3</button>
@@ -1280,7 +1280,7 @@ function stopAllMusic(){
   if(curAudio){ curAudio.pause(); curAudio.removeAttribute('src'); curAudio.load(); curAudio=null; }
   const f=document.getElementById('qqFrame'); f.style.display='none'; f.removeAttribute('src');
   if(curBtn){ curBtn.classList.remove('on'); }
-  const bd=document.getElementById('bDefault'); if(bd) bd.textContent='🎵 Last Christmas';
+  const bd=document.getElementById('bDefault'); if(bd) bd.textContent='🎵 rainmood';
   curBtn=null;
 }
 function playAudioSrc(src, btn, label, onErr){
@@ -1314,18 +1314,18 @@ document.getElementById('mp3File').onchange=function(){
   this.value='';
 };
 
-// 默认背景音乐：Wham!《Last Christmas》完整版（网易云 fee=8 版本，Meting 解析）
+// 默认背景音乐：DJ阿哲《rainmood》完整版（网易云 fee=8 版本，Meting 解析）
 let defaultStopped=false;
 function playDefault(){
   const btn=document.getElementById('bDefault');
-  playAudioSrc('https://api.injahow.cn/meting/?server=netease&type=url&id=36731197', btn, 'Last Christmas',
-    ()=>{ btn.textContent='🎵 Last Christmas'; btn.classList.remove('on'); });
-  btn.textContent='⏸ Last Christmas';
+  playAudioSrc('https://api.injahow.cn/meting/?server=netease&type=url&id=3455607131', btn, 'rainmood',
+    ()=>{ btn.textContent='🎵 rainmood'; btn.classList.remove('on'); });
+  btn.textContent='⏸ rainmood';
 }
 document.getElementById('bDefault').onclick=function(){
   if(curBtn===this && curAudio){
-    if(curAudio.paused){ curAudio.play(); this.textContent='⏸ Last Christmas'; defaultStopped=false; }
-    else { curAudio.pause(); this.textContent='▶ Last Christmas'; defaultStopped=true; }
+    if(curAudio.paused){ curAudio.play(); this.textContent='⏸ rainmood'; defaultStopped=false; }
+    else { curAudio.pause(); this.textContent='▶ rainmood'; defaultStopped=true; }
     return;
   }
   defaultStopped=false; playDefault();
